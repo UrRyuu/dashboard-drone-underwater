@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Futuristic Drone Dashboard</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'theme-bg': '#0f172a',
+            'theme-card': '#1e293b',
+            'theme-accent': '#8b5cf6',
+            'neon-pink': '#ec4899',
+            'neon-blue': '#3b82f6',
+            'neon-cyan': '#06b6d4',
+            'panel-bg': '#1e293b',
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', "Liberation Mono", "Courier New", 'monospace'],
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- ApexCharts -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Base Styles -->
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    @keyframes progress {
+      0% {
+        transform: translateX(-100%);
+      }
+
+      50% {
+        transform: translateX(0);
+      }
+
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
+    .animate-progress {
+      animation: progress 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen relative overflow-hidden">
+
+  <!-- Background Gradients -->
+  <div
+    class="fixed top-[-20%] left-[-10%] w-[50%] h-[50%] bg-purple-900/20 rounded-full blur-[120px] pointer-events-none z-0">
+  </div>
+  <div
+    class="fixed bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-blue-900/10 rounded-full blur-[120px] pointer-events-none z-0">
+  </div>
+
+  <!-- Initializing Screen -->
+  <div id="initializing-screen"
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 text-emerald-500 font-mono">
+    <div class="text-4xl font-bold tracking-widest animate-pulse mb-4">INITIALIZING SYSTEM</div>
+    <div class="w-64 h-2 bg-slate-800 rounded-full overflow-hidden">
+      <div class="h-full bg-emerald-500 animate-progress" style="width: 100%"></div>
+    </div>
+    <div class="mt-4 text-xs tracking-widest opacity-70">
+      <div>LOADING KERNEL MODULES... OK</div>
+      <div>MOUNTING FILESYSTEM... OK</div>
+      <div>ESTABLISHING UPLINK... OK</div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main id="main-content"
+    class="relative z-10 max-w-7xl mx-auto p-4 md:p-8 space-y-6 hidden opacity-0 transition-opacity duration-1000">
+
+    <!-- Header -->
+    <header class="flex justify-between items-center pb-6 border-b border-white/5 mb-6">
+      <div>
+        <h1 class="text-3xl font-bold text-white tracking-tight">UNDERWATER <span class="text-theme-accent">DRONE</span>
+        </h1>
+        <p class="text-xs text-slate-500 font-medium tracking-wider mt-1 uppercase">Aquatic Drone Telemetry Unit •
+          v1.0.0</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+          <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+          <span class="text-xs font-bold text-emerald-400">ONLINE</span>
+        </div>
+        <div class="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-500 to-blue-500 opacity-80"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Telemetry Graph -->
+      <div
+        class="col-span-1 lg:col-span-2 bg-theme-card/50 backdrop-blur-md border border-white/5 rounded-2xl p-6 relative overflow-hidden shadow-xl">
+        <div class="flex justify-between items-center mb-2">
+          <div>
+            <h2 class="text-white font-bold tracking-wide text-lg">Telemetry Analysis</h2>
+            <p class="text-slate-400 text-xs mt-1">Real-time sensor data aggregation</p>
+          </div>
+          <div class="flex gap-1 bg-slate-900/50 p-1 rounded-lg z-10" id="time-range-controls">
+            <button onclick="updateTimeRange('Minute')"
+              class="range-btn px-4 py-1.5 text-xs font-semibold rounded-md transition-all bg-theme-accent text-white shadow-lg shadow-purple-900/20"
+              data-range="Minute">Minute</button>
+            <button onclick="updateTimeRange('Hour')"
+              class="range-btn px-4 py-1.5 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-white hover:bg-white/5"
+              data-range="Hour">Hour</button>
+            <button onclick="updateTimeRange('Day')"
+              class="range-btn px-4 py-1.5 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-white hover:bg-white/5"
+              data-range="Day">Day</button>
+          </div>
+        </div>
+        <div class="h-[320px] w-full -ml-2">
+          <!-- Graph Container -->
+          <div id="telemetry-chart"></div>
+        </div>
+      </div>
+
+      <!-- Log Panel -->
+      <div
+        class="col-span-1 bg-theme-card/50 backdrop-blur-md border border-white/5 rounded-2xl p-6 h-[400px] flex flex-col shadow-xl">
+        <div class="flex items-center gap-2 mb-4 border-b border-white/5 pb-4">
+          <div class="w-2 h-2 rounded-full bg-slate-500"></div>
+          <h2 class="text-slate-200 font-bold tracking-wide text-xs uppercase">System Logs</h2>
+        </div>
+        <div id="log-container"
+          class="flex-1 overflow-y-auto space-y-3 font-mono text-xs pr-2 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
+          <div class="text-slate-600 italic">Waiting for system logs...</div>
+        </div>
+      </div>
+
+      <!-- Metric Cards -->
+      <div class="col-span-1 lg:col-span-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+        <!-- Water pH -->
+        <div
+          class="bg-theme-card/50 backdrop-blur-md border border-white/5 rounded-2xl p-6 flex flex-col items-start justify-between gap-4 hover:border-white/10 transition-all hover:bg-theme-card/70 group">
+          <div class="flex justify-between w-full items-start">
+            <div class="p-3 rounded-xl bg-white/5 group-hover:bg-white/10 transition-colors text-neon-cyan">
+              <i data-lucide="droplets" class="w-6 h-6"></i>
+            </div>
+            <span id="ph-status"
+              class="text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-white/5 text-slate-400">--</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-xs font-medium tracking-wide text-slate-400 uppercase">Water pH</h3>
+            <div class="flex items-baseline gap-1">
+              <span id="ph-value" class="text-2xl font-bold text-white tracking-tight">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Air Quality -->
+        <div
+          class="bg-theme-card/50 backdrop-blur-md border border-white/5 rounded-2xl p-6 flex flex-col items-start justify-between gap-4 hover:border-white/10 transition-all hover:bg-theme-card/70 group">
+          <div class="flex justify-between w-full items-start">
+            <div class="p-3 rounded-xl bg-white/5 group-hover:bg-white/10 transition-colors text-emerald-400">
+              <i data-lucide="wind" class="w-6 h-6"></i>
+            </div>
+            <span id="air-status"
+              class="text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-white/5 text-slate-400">--</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-xs font-medium tracking-wide text-slate-400 uppercase">Air Quality</h3>
+            <div class="flex items-baseline gap-1">
+              <span id="air-value" class="text-2xl font-bold text-white tracking-tight">--</span>
+              <span class="text-sm text-slate-500 font-medium">AQI</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Soil Moisture -->
+        <div
+          class="bg-theme-card/50 backdrop-blur-md border border-white/5 rounded-2xl p-6 flex flex-col items-start justify-between gap-4 hover:border-white/10 transition-all hover:bg-theme-card/70 group">
+          <div class="flex justify-between w-full items-start">
+            <div class="p-3 rounded-xl bg-white/5 group-hover:bg-white/10 transition-colors text-amber-400">
+              <i data-lucide="activity" class="w-6 h-6"></i>
+            </div>
+            <span id="soil-status"
+              class="text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-white/5 text-slate-400">--</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-xs font-medium tracking-wide text-slate-400 uppercase">Soil Moisture</h3>
+            <div class="flex items-baseline gap-1">
+              <span id="soil-value" class="text-2xl font-bold text-white tracking-tight">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Energy -->
+        <div
+          class="bg-theme-card/50 backdrop-blur-md border border-white/5 rounded-2xl p-6 flex flex-col items-start justify-between gap-4 hover:border-white/10 transition-all hover:bg-theme-card/70 group">
+          <div class="flex justify-between w-full items-start">
+            <div class="p-3 rounded-xl bg-white/5 group-hover:bg-white/10 transition-colors text-purple-400">
+              <i data-lucide="zap" class="w-6 h-6"></i>
+            </div>
+            <!-- Battery status usually just displays generic 'Normal' or similar if needed, or we just rely on the unit -->
+            <span
+              class="text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-white/5 text-emerald-400">OPTIMAL</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-xs font-medium tracking-wide text-slate-400 uppercase">Energy Consumption</h3>
+            <div class="flex items-baseline gap-1">
+              <span id="energy-value" class="text-2xl font-bold text-white tracking-tight">--</span>
+              <span id="energy-unit" class="text-sm text-slate-500 font-medium">--</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // --- Dummy Data Generators (Ported from dummyData.js) ---
+    const getDummyTelemetry = (range) => {
+      const now = new Date();
+      const data = [];
+      const count = range === 'Hour' ? 60 : range === 'Day' ? 24 : 30;
+
+      for (let i = 0; i < count; i++) {
+        const time = new Date(now.getTime() - i * (range === 'Hour' ? 60000 : range === 'Day' ? 3600000 : 2000));
+        data.push({
+          time: time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          depth: 50 + Math.random() * 20 - 10,
+          temp: 20 + Math.random() * 5 - 2.5,
+          pressure: 10 + Math.random() * 2 - 1,
+          battery: 100 - (i * 0.5)
+        });
+      }
+      return data.reverse();
+    };
+
+    const getDummyStats = () => {
+      return {
+        ph: { value: (7 + Math.random() * 0.5 - 0.25).toFixed(2), status: 'Normal' },
+        air_quality: { value: Math.floor(90 + Math.random() * 10), status: 'Good' },
+        soil_moisture: { value: Math.floor(40 + Math.random() * 20), status: 'Dry' },
+        energy: { value: '120W', battery: '85%' }
+      };
+    };
+
+    const getDummyLogs = () => {
+      const messages = [
+        "System check initiated...", "Calibration sequence started.", "Sensors online.",
+        "Connection established.", "Data stream active.", "Warning: Minor pressure fluctuation.",
+        "Stabilizing...", "Routine diagnostic complete.", "Battery level optimal.", "Depth hold engaged."
+      ];
+      const logs = [];
+      for (let i = 0; i < 2; i++) { // Generate fewer each tick to avoid spamming too fast
+        logs.push({
+          id: Date.now() + i,
+          time: new Date().toLocaleTimeString(),
+          level: Math.random() > 0.8 ? 'WARN' : 'INFO',
+          msg: messages[Math.floor(Math.random() * messages.length)]
+        });
+      }
+      return logs;
+    };
+
+    // --- Application Logic ---
+
+    let currentTimeRange = 'Minute';
+    let chartInstance = null;
+    let logsValues = [];
+
+    // --- Chart Configuration ---
+    const getChartOptions = (data) => {
+      return {
+        chart: {
+          type: 'area',
+          height: 300,
+          toolbar: { show: false },
+          zoom: { enabled: false },
+          fontFamily: 'inherit',
+          background: 'transparent',
+          animations: { enabled: true }
+        },
+        colors: ['#8b5cf6', '#10b981', '#f59e0b'],
+        dataLabels: { enabled: false },
+        stroke: { curve: 'smooth', width: 2 },
+        fill: {
+          type: 'gradient',
+          gradient: {
+            shadeIntensity: 1,
+            opacityFrom: 0.4,
+            opacityTo: 0.05,
+            stops: [0, 90, 100]
+          }
+        },
+        grid: {
+          borderColor: 'rgba(255,255,255,0.05)',
+          strokeDashArray: 3,
+          xaxis: { lines: { show: false } }
+        },
+        xaxis: {
+          categories: data.map(d => d.time),
+          labels: {
+            style: { colors: '#94a3b8', fontSize: '10px' },
+            rotate: 0,
+            hideOverlappingLabels: true
+          },
+          axisBorder: { show: false },
+          axisTicks: { show: false },
+          tooltip: { enabled: false }
+        },
+        yaxis: {
+          labels: {
+            style: { colors: '#94a3b8', fontSize: '10px' },
+            formatter: (val) => val.toFixed(1)
+          }
+        },
+        theme: { mode: 'dark' },
+        tooltip: {
+          theme: 'dark',
+          x: { show: false },
+          style: { fontSize: '12px' },
+          y: { formatter: (val) => val && val.toFixed(2) }
+        },
+        legend: {
+          position: 'top',
+          horizontalAlign: 'right',
+          labels: { colors: '#cbd5e1' }
+        },
+        series: [
+          { name: 'Depth (m)', data: data.map(d => d.depth || 0) },
+          { name: 'Temperature (°C)', data: data.map(d => d.temp || 0) },
+          { name: 'Pressure (bar)', data: data.map(d => d.pressure || 0) }
+        ]
+      };
+    };
+
+    // --- UI Updates ---
+
+    function renderLogs(newLogs) {
+      const container = document.getElementById('log-container');
+
+      // Only add unique logs based on ID or content/time to avoid duplicates in this simple impl
+      const existingContent = logsValues.map(l => l.msg + l.time);
+      const properNewLogs = newLogs.filter(l => !existingContent.includes(l.msg + l.time));
+
+      logsValues = [...logsValues, ...properNewLogs].slice(-50); // Keep last 50
+
+      // Re-render all (inefficient but simple for this demo) or append
+      // Let's just re-render the list for simplicity to match REACT logic
+      container.innerHTML = logsValues.map(log => {
+        let colorClass = 'text-slate-400';
+        if (log.level === 'INFO') colorClass = 'text-sky-400';
+        if (log.level === 'SUCCESS') colorClass = 'text-emerald-400';
+        if (log.level === 'WARN') colorClass = 'text-amber-400';
+        if (log.level === 'ERROR') colorClass = 'text-rose-500';
+
+        return `
+                    <div class="flex gap-3 hover:bg-white/5 p-2 rounded transition-colors group animate-in fade-in slide-in-from-left-2">
+                        <span class="text-slate-600 w-16 shrink-0">${log.time.split(' ')[0]}</span> 
+                        <div class="flex-1">
+                            <span class="font-bold mr-2 ${colorClass}">${log.level}</span>
+                            <span class="text-slate-300">${log.msg}</span>
+                        </div>
+                    </div>
+                `;
+      }).join('');
+
+      // Scroll to bottom
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function updateMetrics(stats) {
+      const setStatusColor = (elementId, status) => {
+        const el = document.getElementById(elementId);
+        if (!el) return;
+        el.innerText = status;
+        el.className = "text-xs font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-white/5 ";
+
+        const s = status.toLowerCase();
+        if (['normal', 'optimal', 'good'].includes(s)) el.classList.add('text-emerald-400');
+        else if (s === 'warning' || s === 'dry') el.classList.add('text-amber-400');
+        else if (s === 'critical') el.classList.add('text-rose-500');
+        else el.classList.add('text-slate-400');
+      };
+
+      if (stats.ph) {
+        document.getElementById('ph-value').innerText = stats.ph.value;
+        setStatusColor('ph-status', stats.ph.status);
+      }
+      if (stats.air_quality) {
+        document.getElementById('air-value').innerText = stats.air_quality.value;
+        setStatusColor('air-status', stats.air_quality.status);
+      }
+      if (stats.soil_moisture) {
+        document.getElementById('soil-value').innerText = stats.soil_moisture.value;
+        setStatusColor('soil-status', stats.soil_moisture.status);
+      }
+      if (stats.energy) {
+        document.getElementById('energy-value').innerText = stats.energy.value;
+        document.getElementById('energy-unit').innerText = stats.energy.battery;
+      }
+    }
+
+    function updateChart(data) {
+      const options = getChartOptions(data);
+      if (!chartInstance) {
+        chartInstance = new ApexCharts(document.querySelector("#telemetry-chart"), options);
+        chartInstance.render();
+      } else {
+        chartInstance.updateOptions({
+          xaxis: { categories: data.map(d => d.time) },
+          series: [
+            { name: 'Depth (m)', data: data.map(d => d.depth || 0) },
+            { name: 'Temperature (°C)', data: data.map(d => d.temp || 0) },
+            { name: 'Pressure (bar)', data: data.map(d => d.pressure || 0) }
+          ]
+        });
+      }
+    }
+
+    function updateTimeRange(range) {
+      currentTimeRange = range;
+
+      // Update buttons
+      document.querySelectorAll('#time-range-controls .range-btn').forEach(btn => {
+        if (btn.dataset.range === range) {
+          btn.classList.remove('text-slate-400', 'hover:text-white', 'hover:bg-white/5');
+          btn.classList.add('bg-theme-accent', 'text-white', 'shadow-lg', 'shadow-purple-900/20');
+        } else {
+          btn.classList.add('text-slate-400', 'hover:text-white', 'hover:bg-white/5');
+          btn.classList.remove('bg-theme-accent', 'text-white', 'shadow-lg', 'shadow-purple-900/20');
+        }
+      });
+
+      fetchData();
+    }
+
+    function fetchData() {
+      const tData = getDummyTelemetry(currentTimeRange);
+      const sData = getDummyStats();
+      const lData = getDummyLogs();
+
+      updateChart(tData);
+      updateMetrics(sData);
+      renderLogs(lData);
+    }
+
+    // --- Initialization ---
+
+    function init() {
+      lucide.createIcons();
+
+      setTimeout(() => {
+        const splash = document.getElementById('initializing-screen');
+        const main = document.getElementById('main-content');
+
+        splash.style.transition = 'opacity 0.5s ease';
+        splash.style.opacity = '0';
+
+        setTimeout(() => {
+          splash.style.display = 'none';
+          main.classList.remove('hidden');
+          // Small delay to allow display block to apply before opacity transition
+          setTimeout(() => {
+            main.classList.remove('opacity-0');
+            fetchData();
+            setInterval(fetchData, 2000);
+
+            // Force a resize event for chart to fit perfectly
+            window.dispatchEvent(new Event('resize'));
+          }, 50);
+        }, 500);
+
+      }, 3000); // 3 seconds load time
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+    window.updateTimeRange = updateTimeRange; // Expose to global scope for buttons
+
+  </script>
+</body>
+
+</html>
